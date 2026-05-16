@@ -9,14 +9,14 @@ This document is the high-level architecture guide for the current codebase.
 
 See also:
 
-- `ChartAuthoring.md` for tokenized chart plus transition authoring
-- `Pathing.md` for a standalone guide to the `Trailblazer.Pathing` namespace
-- `PathGuides.md` for the runtime guide and guide-factory layer
-- `Transitions.md` for authored handoffs between charts and raw volume
-- `VolumeTraversal.md` for raw-volume traversal media and host rules
-- `HeightMaps.md` for deterministic context-owned ground/contact Y sampling
-- `NavigationCharts.md` for a deeper explanation of `NavigationChart` and the chart lifecycle
-- `Serialization.md` for Trailblazer's current serialization coverage and runtime behavior
+- [ChartAuthoring.md](ChartAuthoring) for tokenized chart plus transition authoring
+- [Pathing.md](Pathing) for a standalone guide to the `Trailblazer.Pathing` namespace
+- [PathGuides.md](PathGuides) for the runtime guide and guide-factory layer
+- [Transitions.md](Transitions) for authored handoffs between charts and raw volume
+- [VolumeTraversal.md](VolumeTraversal) for raw-volume traversal media and host rules
+- [HeightMaps.md](HeightMaps) for deterministic context-owned ground/contact Y sampling
+- [NavigationCharts.md](NavigationCharts) for a deeper explanation of `NavigationChart` and the chart lifecycle
+- [Serialization.md](Serialization) for Trailblazer's current serialization coverage and runtime behavior
 
 ## 1. Core Model
 
@@ -71,9 +71,9 @@ Explicit handoff data between chart-backed traversal and raw-volume traversal is
 
 See also:
 
-- [`ChartAuthoring.md`](ChartAuthoring.md)
-- [`NavigationCharts.md`](NavigationCharts.md)
-- [`PathManager.md`](PathManager.md)
+- [`ChartAuthoring.md`](ChartAuthoring)
+- [`NavigationCharts.md`](NavigationCharts)
+- [`PathManager.md`](PathManager)
 
 ### 2.4 Heightmaps
 
@@ -94,7 +94,7 @@ call the protected grounding helper from their own grounded traversal probing.
 
 See also:
 
-- [`HeightMaps.md`](HeightMaps.md)
+- [`HeightMaps.md`](HeightMaps)
 
 ## 3. Path Requests
 
@@ -220,7 +220,7 @@ These results are what the cache stores and reuses.
 
 Guides expose movement directions to runtime systems through `IGuide`:
 
-For the dedicated guide-layer reference, read [`PathGuides.md`](PathGuides.md).
+For the dedicated guide-layer reference, read [`PathGuides.md`](PathGuides).
 
 ```csharp
 public interface IGuide
@@ -291,7 +291,7 @@ The primary navigation controllers are split into partial files by responsibilit
 
 See also:
 
-- [`Navigator.md`](Navigator.md)
+- [`Navigator.md`](Navigator)
 
 ### 6.2 NavSteering
 
@@ -299,7 +299,7 @@ See also:
 
 See also:
 
-- [`NavSteering.md`](NavSteering.md)
+- [`NavSteering.md`](NavSteering)
 
 ### 6.3 NavTurning
 
@@ -307,7 +307,7 @@ See also:
 
 See also:
 
-- [`NavTurning.md`](NavTurning.md)
+- [`NavTurning.md`](NavTurning)
 
 ### 6.4 NavMotor
 
@@ -315,8 +315,8 @@ See also:
 
 See also:
 
-- [`NavMotor.md`](NavMotor.md)
-- [`Gravity.md`](Gravity.md)
+- [`NavMotor.md`](NavMotor)
+- [`Gravity.md`](Gravity)
 
 ## 7. Deterministic Frame Flow
 
@@ -359,7 +359,7 @@ Important maintenance rule:
 
 You can use the pathing layer without the full navigation stack:
 
-For a pathing-first guide that does not assume `Navigator`, read [`Pathing.md`](Pathing.md).
+For a pathing-first guide that does not assume `Navigator`, read [`Pathing.md`](Pathing).
 
 ```csharp
 var request = AStarPathRequest.Create(context, origin, destination, Fixed64.One);
@@ -405,13 +405,13 @@ Before runtime pathing works correctly:
 
 ## 11. Where to Read Next
 
-- [`../../README.md`](../../README.md) for package-level overview and quick-start examples
-- [`Pathing.md`](Pathing.md) for standalone pathing integration and request guidance
-- [`PathGuides.md`](PathGuides.md) for `IGuide`, `IWaypointGuide`, and context-owned guide caches
-- [`Transitions.md`](Transitions.md) for authored chart and volume handoffs
-- [`VolumeTraversal.md`](VolumeTraversal.md) for raw-volume traversal rules
-- [`NavMotor.md`](NavMotor.md) for motor phase ordering
-- [`Gravity.md`](Gravity.md) for the gravity model
+- [`../../README.md`](https://github.com/mrdav30/Trailblazer/blob/1c1cae1a7ffb7c6cc85fa63ac9b25a17d40552ef/README.md) for package-level overview and quick-start examples
+- [`Pathing.md`](Pathing) for standalone pathing integration and request guidance
+- [`PathGuides.md`](PathGuides) for `IGuide`, `IWaypointGuide`, and context-owned guide caches
+- [`Transitions.md`](Transitions) for authored chart and volume handoffs
+- [`VolumeTraversal.md`](VolumeTraversal) for raw-volume traversal rules
+- [`NavMotor.md`](NavMotor) for motor phase ordering
+- [`Gravity.md`](Gravity) for the gravity model
 - `src/Trailblazer/Runtime` for `TrailblazerWorldContext`, the deterministic clock, and lifecycle hooks
 - `src/Trailblazer/Navigation/Navigator` for the host-facing navigator orchestration API
 - `src/Trailblazer/Navigation` for steering, turning, motor flow, movement groups, and navigator guidance

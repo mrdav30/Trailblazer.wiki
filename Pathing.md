@@ -196,7 +196,7 @@ Important nuance:
 
 Use `VolumePathRequest` when traversal should run through raw voxel volume rather than through chart partitions.
 
-For the dedicated raw-volume rules reference, read [`VolumeTraversal.md`](VolumeTraversal.md).
+For the dedicated raw-volume rules reference, read [`VolumeTraversal.md`](VolumeTraversal).
 
 Key configuration:
 
@@ -300,7 +300,7 @@ The tests in `tests/Trailblazer.Tests/Pathing/Search/VoxelResolution/SolidVoxelF
 
 Chart-backed requests can opt into authored transitions through `AllowTraversalTransitions`.
 
-For the dedicated authored-handoff reference, read [`Transitions.md`](Transitions.md).
+For the dedicated authored-handoff reference, read [`Transitions.md`](Transitions).
 
 That opt-in means:
 
@@ -329,7 +329,7 @@ For liquid routes, transition fallback and `VolumePathRequest` depend on a valid
 
 `TrailblazerWorldContext.Guides` is the request-to-guide bridge.
 
-For the dedicated guide-layer contract and lifecycle reference, read [`PathGuides.md`](PathGuides.md).
+For the dedicated guide-layer contract and lifecycle reference, read [`PathGuides.md`](PathGuides).
 
 Routing by type:
 
