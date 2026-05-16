@@ -9,14 +9,14 @@ This document is the high-level architecture guide for the current codebase.
 
 See also:
 
-- [ChartAuthoring.md](ChartAuthoring) for tokenized chart plus transition authoring
-- [Pathing.md](Pathing) for a standalone guide to the `Trailblazer.Pathing` namespace
-- [PathGuides.md](PathGuides) for the runtime guide and guide-factory layer
-- [Transitions.md](Transitions) for authored handoffs between charts and raw volume
-- [VolumeTraversal.md](VolumeTraversal) for raw-volume traversal media and host rules
-- [HeightMaps.md](HeightMaps) for deterministic context-owned ground/contact Y sampling
-- [NavigationCharts.md](NavigationCharts) for a deeper explanation of `NavigationChart` and the chart lifecycle
-- [Serialization.md](Serialization) for Trailblazer's current serialization coverage and runtime behavior
+- [ChartAuthoring](ChartAuthoring) for tokenized chart plus transition authoring
+- [Pathing](Pathing) for a standalone guide to the `Trailblazer.Pathing` namespace
+- [PathGuides](PathGuides) for the runtime guide and guide-factory layer
+- [Transitions](Transitions) for authored handoffs between charts and raw volume
+- [VolumeTraversal](VolumeTraversal) for raw-volume traversal media and host rules
+- [HeightMaps](HeightMaps) for deterministic context-owned ground/contact Y sampling
+- [NavigationCharts](NavigationCharts) for a deeper explanation of `NavigationChart` and the chart lifecycle
+- [Serialization](Serialization) for Trailblazer's current serialization coverage and runtime behavior
 
 ## 1. Core Model
 
@@ -71,9 +71,9 @@ Explicit handoff data between chart-backed traversal and raw-volume traversal is
 
 See also:
 
-- [`ChartAuthoring.md`](ChartAuthoring)
-- [`NavigationCharts.md`](NavigationCharts)
-- [`PathManager.md`](PathManager)
+- [`ChartAuthoring`](ChartAuthoring)
+- [`NavigationCharts`](NavigationCharts)
+- [`PathManager`](PathManager)
 
 ### 2.4 Heightmaps
 
@@ -405,7 +405,7 @@ Before runtime pathing works correctly:
 
 ## 11. Where to Read Next
 
-- [`../../README.md`](https://github.com/mrdav30/Trailblazer/blob/1c1cae1a7ffb7c6cc85fa63ac9b25a17d40552ef/README.md) for package-level overview and quick-start examples
+- [`../../README.md`](https://github.com/mrdav30/Trailblazer/blob/5258f886bd68a6326396f2c08abb2efa8ce0a445/README.md) for package-level overview and quick-start examples
 - [`Pathing.md`](Pathing) for standalone pathing integration and request guidance
 - [`PathGuides.md`](PathGuides) for `IGuide`, `IWaypointGuide`, and context-owned guide caches
 - [`Transitions.md`](Transitions) for authored chart and volume handoffs
