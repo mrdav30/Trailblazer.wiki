@@ -405,7 +405,7 @@ Before runtime pathing works correctly:
 
 ## 11. Where to Read Next
 
-- [`../../README.md`](https://github.com/mrdav30/Trailblazer/blob/739f0979cbd9e22c0bcb9fc387b8e3fa65267df8/README.md) for package-level overview and quick-start examples
+- [`../../README.md`](https://github.com/mrdav30/Trailblazer/blob/76a6ee52ad85fc162159e256ff746582e0972865/README.md) for package-level overview and quick-start examples
 - [`Pathing.md`](Pathing) for standalone pathing integration and request guidance
 - [`PathGuides.md`](PathGuides) for `IGuide`, `IWaypointGuide`, and context-owned guide caches
 - [`Transitions.md`](Transitions) for authored chart and volume handoffs
