@@ -1,6 +1,7 @@
 # Trailblazer Gravity Model
 
-This document explains how vertical motion is currently handled in Trailblazer's navigation motor.
+This document explains how vertical motion is currently handled in Trailblazer's
+navigation motor.
 
 The source of truth for the behavior described here is the code in:
 
@@ -12,75 +13,87 @@ The source of truth for the behavior described here is the code in:
 - `src/Trailblazer/Navigation/Motor/Locomotion/Forces/LocomotionForces.cs`
 - `src/Trailblazer/Navigation/Motor/Locomotion/Forces/GlobalEnvironmentForces.cs`
 
+C# blocks below are source excerpts or host-tuning fragments, not complete
+standalone programs. They illustrate the current deterministic formulas and
+public tuning members.
+
 ## 1. Where Gravity Lives
 
-Gravity is configured through a two-level system in `LocomotionHandler.Forces`: a simulation-wide global and an optional per-instance override.
+Gravity is configured through a two-level system in `LocomotionHandler.Forces`:
+a simulation-wide global and an optional per-instance override.
 
-Each `Navigator` owns a `NavMotor`, and each `NavMotor` owns its own `LocomotionHandler`, including its own `Forces` instance.
+Each `Navigator` owns a `NavMotor`, and each `NavMotor` owns its own
+`LocomotionHandler`, including its own `Forces` instance.
 
 ### 1.1 Global Gravity
 
-`LocomotionHandler.Forces` exposes a single static settings instance:
+`LocomotionForces` exposes a single static settings instance:
 
 ```csharp
-LocomotionHandler.Forces.GlobalForces  // GlobalSettings
+LocomotionForces.GlobalForces
 ```
 
 It holds two fields:
 
-- `GlobalForces.GravityForce` — the gravity magnitude applied to all navigators that do not carry a per-instance override.
-- `GlobalForces.TerminalVelocity` — the terminal fall speed cap applied to all such navigators.
+- `LocomotionForces.GlobalForces.GravityForce` — the gravity magnitude applied to all navigators
+  that do not carry a per-instance override.
+- `LocomotionForces.GlobalForces.TerminalVelocity` — the terminal fall speed cap applied to all
+  such navigators.
 
-Both are initialized to the `GlobalForces` defaults. Call `GlobalForces.Reset()` to restore them.
+Both are initialized to the `GlobalEnvironmentForces` defaults. Call
+`LocomotionForces.GlobalForces.Reset()` to restore them.
 
-Changing either field takes effect for every unoverridden navigator on the very next frame:
+Changing either field takes effect for every unoverridden navigator on the very
+next frame:
 
 ```csharp
 // Shift the entire simulation to moon gravity
-LocomotionHandler.Forces.GlobalForces.GravityForce = (Fixed64)1.6d;
+LocomotionForces.GlobalForces.GravityForce = (Fixed64)1.6d;
 
 // Restore both to defaults
-LocomotionHandler.Forces.GlobalForces.Reset();
+LocomotionForces.GlobalForces.Reset();
 ```
 
 ### 1.2 Per-Instance Override
 
-`LocomotionHandler.Forces.GravityForce` and `LocomotionHandler.Forces.TerminalVelocity` are properties that store a per-instance override. Reading them returns that override when one is present, or the current global value otherwise.
+`LocomotionForces.GravityForce` and `LocomotionForces.TerminalVelocity` are
+properties that store a
+per-instance override. Reading them returns that override when one is present,
+or the current global value otherwise.
 
 ```csharp
-// Pin one navigator to heavy gravity (e.g. a gravity-well zone)
-scout.Motor.Handler.Forces.GravityForce = (Fixed64)20.0d;
+NavMotor motor = scout.Motor
+    ?? throw new InvalidOperationException("Navigator must be initialized first.");
 
-// Remove the override — the navigator now tracks the global again
-scout.Motor.Handler.Forces.ClearGravityForceOverride();
-```
+// Pin one navigator to heavy gravity (for example, inside a gravity well).
+motor.Handler.Forces.GravityForce = (Fixed64)20.0d;
+motor.Handler.Forces.TerminalVelocity = (Fixed64)10.0d;
 
-The same pattern applies to terminal velocity:
+bool pinned = motor.Handler.Forces.HasGravityForceOverride;
 
-```csharp
-scout.Motor.Handler.Forces.TerminalVelocity = (Fixed64)10.0d;
-scout.Motor.Handler.Forces.ClearTerminalVelocityOverride();
-```
-
-You can inspect whether an override is currently active:
-
-```csharp
-bool pinned = scout.Motor.Handler.Forces.HasGravityForceOverride;
+// Remove both overrides so this navigator tracks the global settings again.
+motor.Handler.Forces.ClearGravityForceOverride();
+motor.Handler.Forces.ClearTerminalVelocityOverride();
 ```
 
 ### 1.3 Priority and Serialization
 
-The per-instance override always wins over the global. The global is only consulted when no override is set.
+The per-instance override always wins over the global. The global is only
+consulted when no override is set.
 
-Serializing a `LocomotionHandler.Forces` instance records whether an override was active at save time. On load, the override is restored if it was present, so a navigator that was pinned stays pinned. A navigator that was tracking the global continues to track whatever the global is at runtime — the saved global value is not baked into the snapshot.
+Serializing a `LocomotionHandler.Forces` instance records whether an override
+was active at save time. On load, the override is restored if it was present, so
+a navigator that was pinned stays pinned. A navigator that was tracking the
+global continues to track whatever the global is at runtime — the saved global
+value is not baked into the snapshot.
 
 ### 1.4 Defaults
 
-- `MoveLocomotion.DefaultGravityForce = 9.8`
-- `MoveLocomotion.DefaultTerminalVelocity = 53`
+- `GlobalEnvironmentForces.DefaultGravityForce = 9.8`
+- `GlobalEnvironmentForces.DefaultTerminalVelocity = 53`
 - `JumpLocomotion.DefaultBaseJumpHeight = 1`
 - `JumpLocomotion.DefaultExtraJumpHeight = 2`
-- `WaterLocomotion.DefaultBouyancyFactor = 1`
+- `WaterLocomotion.DefaultBuoyancyFactor = 1`
 - `MoveLocomotion.DefaultWaterDragFactor = 0.0625`
 
 The owning `TrailblazerWorldContext` provides the fixed simulation timing:
@@ -89,11 +102,13 @@ The owning `TrailblazerWorldContext` provides the fixed simulation timing:
 - `context.InvDeltaTime`
 - `context.TotalTime`
 
-Those values are what make gravity and jumping deterministic from frame to frame.
+Those values are what make gravity and jumping deterministic from frame to
+frame.
 
 ## 2. Frame Order
 
-Vertical motion is not handled in isolation. It is part of the `NavMotor.TryTraversal(...)` pipeline:
+Vertical motion is not handled in isolation. It is part of the
+`NavMotor.TryTraversal(...)` pipeline:
 
 1. Cache the current frame request.
 2. Start `_forceOutput` from `Handler.Move.FrameVelocity`.
@@ -107,7 +122,8 @@ That ordering matters:
 
 - gravity and buoyancy are applied before jump impulse
 - jump can clear existing downward vertical output before injecting upward force
-- grounded and airborne state are determined from the current `TransitState`, not inferred ad hoc from velocity alone
+- grounded and airborne state are determined from the current `TransitState`,
+  not inferred ad hoc from velocity alone
 
 ## 3. Grounded Behavior
 
@@ -116,7 +132,7 @@ When the navigator is grounded, Trailblazer does not simply "turn gravity off."
 The current code does this:
 
 ```csharp
-_forceOutput.y = FixedMath.Min(Fixed64.Zero, _forceOutput.y) - gravityStep;
+_forceOutput.Y = FixedMath.Min(Fixed64.Zero, _forceOutput.Y) - gravityStep;
 ```
 
 Implications:
@@ -125,7 +141,8 @@ Implications:
 - a small downward bias is still applied every grounded frame
 - upward vertical output is suppressed while grounded
 
-This acts more like a ground-stick force than a textbook "normal force cancels gravity" explanation.
+This acts more like a ground-stick force than a textbook "normal force cancels
+gravity" explanation.
 
 Why it exists:
 
@@ -141,40 +158,43 @@ So if you are looking for the mental model, use this one:
 
 ## 4. Airborne Behavior
 
-When `CurrentState.Medium == TraversalMedium.Gas`, the motor applies gravity directly to the vertical component.
+When `CurrentState.Medium == TraversalMedium.Gas`, the motor applies gravity
+directly to the vertical component.
 
 Current flow:
 
 ```csharp
-_forceOutput.y = Handler.Move.FrameVelocity.y - gravityStep;
+_forceOutput.Y = Handler.Move.FrameVelocity.Y - gravityStep;
 ```
 
 Then the motor clamps against terminal fall speed:
 
 ```csharp
-Fixed64 terminalFallSpeed = Handler.Move.FrameVelocity.y
-    + (_forceOutput.y * DeltaTime);
+Fixed64 terminalFallSpeed = Handler.Move.FrameVelocity.Y
+    + (_forceOutput.Y * DeltaTime);
 
-if (terminalFallSpeed < -Handler.Move.TerminalVelocity)
-    _forceOutput.y = -Handler.Move.TerminalVelocity - Handler.Move.FrameVelocity.y;
+if (terminalFallSpeed < -Handler.Forces.TerminalVelocity)
+    _forceOutput.Y = -Handler.Forces.TerminalVelocity - Handler.Move.FrameVelocity.Y;
 ```
 
 What this means in practice:
 
 - air state is where full gravity application happens
-- fall speed is bounded by `MoveLocomotion.TerminalVelocity`
+- fall speed is bounded by `scout.Motor.Handler.Forces.TerminalVelocity`
 - once falling fast enough, further downward acceleration is capped
 
-This is also where jump-hold behavior can partially offset gravity for a short time; that is covered below.
+This is also where jump-hold behavior can partially offset gravity for a short
+time; that is covered below.
 
 ## 5. Water Behavior
 
 Water does not use the same vertical rule as ground or air.
 
-When `CurrentState.Medium == TraversalMedium.Liquid`, Trailblazer applies buoyancy relative to gravity:
+When `CurrentState.Medium == TraversalMedium.Liquid`, Trailblazer applies
+buoyancy relative to gravity:
 
 ```csharp
-_forceOutput.y += gravityStep * (Handler.Water.BuoyancyFactor - Fixed64.One);
+_forceOutput.Y += gravityStep * (Handler.Water!.BuoyancyFactor - Fixed64.One);
 ```
 
 Interpretation of `BuoyancyFactor`:
@@ -205,7 +225,8 @@ Jumping is not just "set velocity upward once."
 The current jump-speed formula is:
 
 ```csharp
-GetVerticalJumpSpeed() = sqrt(2 * BaseJumpHeight * GravityForce)
+Fixed64 jumpSpeed = FixedMath.Sqrt(
+    2 * Handler.Jump!.BaseJumpHeight * Handler.Forces.GravityForce);
 ```
 
 That is the base vertical speed used for:
@@ -228,15 +249,17 @@ using:
 - `JumpLocomotion.PerpendicularJumpAmount`
 - `JumpLocomotion.SteepPerpendicularJumpAmount`
 
-This lets jumps lean away from slopes instead of always being perfectly vertical.
+This lets jumps lean away from slopes instead of always being perfectly
+vertical.
 
 ### 6.3 Held Jump
 
-While a jump is active and the jump input is still held, Trailblazer partially counteracts gravity for a limited window:
+While a jump is active and the jump input is still held, Trailblazer partially
+counteracts gravity for a limited window:
 
 ```csharp
 if (TotalTime <= extraJumpLimit)
-    _forceOutput += Handler.Jump.FrameJumpDirection * gravityStep;
+    _forceOutput += jumpModule.FrameJumpDirection * gravityStep;
 ```
 
 This is the system that produces variable jump height.
@@ -252,19 +275,21 @@ Current behavior:
 Before jump force is added, the motor clears existing downward vertical output:
 
 ```csharp
-_forceOutput.y = FixedMath.Max(Fixed64.Zero, _forceOutput.y);
+_forceOutput.Y = FixedMath.Max(Fixed64.Zero, _forceOutput.Y);
 _forceOutput += jumpForce;
 ```
 
-This prevents a jump from being reduced by leftover downward momentum in the same frame.
+This prevents a jump from being reduced by leftover downward momentum in the
+same frame.
 
 ## 7. Ceiling Interaction
 
 Ceiling handling is finalized after traversal.
 
-If the motor detects upward velocity and the navigator has crossed `CurrentState.CeilingLevel`, it:
+If the motor detects upward velocity and the navigator has crossed
+`CurrentState.CeilingLevel`, it:
 
-- zeroes the upward `FrameVelocity.y`
+- zeroes the upward `FrameVelocity.Y`
 - clears `Jump.IsJumping`
 - clears `Jump.IsHoldingJump`
 
@@ -281,13 +306,15 @@ Falling is tracked separately from raw gravity application.
 - where the fall ended
 - the total fall height
 
-`NavMotor.HandleFallState(...)` uses both traversal state and vertical output to decide when a fall begins.
+`NavMotor.HandleFallState(...)` uses both traversal state and vertical output to
+decide when a fall begins.
 
 The main rules are:
 
 - entering water clears fall state
 - landing ends the fall and records `FallEnd`
-- falling can start when the unit is in air or sliding too steeply and vertical output is downward
+- falling can start when the unit is in air or sliding too steeply and vertical
+  output is downward
 - downhill ground travel should not be treated as a fall
 
 Related events:
@@ -297,7 +324,8 @@ Related events:
 - `OnLandedFall`
 - `OnMaxFallHeightReached`
 
-This means gravity affects both motion and state transitions, but those concerns are intentionally split:
+This means gravity affects both motion and state transitions, but those concerns
+are intentionally split:
 
 - `ApplyEnvironmentalForces()` changes vertical movement
 - `HandleFallState(...)` classifies the current movement as a fall
@@ -312,7 +340,9 @@ The platform system can:
 - subtract platform velocity on landing to avoid double-applying motion
 - move the navigator through platform transforms while grounded or locked
 
-This matters for gravity because vertical motion after stepping off a moving platform is not purely "gravity from rest." The inherited platform motion becomes part of the airborne state before gravity continues to act on it.
+This matters for gravity because vertical motion after stepping off a moving
+platform is not purely "gravity from rest." The inherited platform motion
+becomes part of the airborne state before gravity continues to act on it.
 
 ## 10. Practical Tuning Knobs
 
@@ -320,7 +350,7 @@ If you want to change how gravity feels, these are the main fields to tune:
 
 ### Heavier or lighter gravity
 
-- `MoveLocomotion.GravityForce`
+- `scout.Motor.Handler.Forces.GravityForce`
 
 Higher values:
 
@@ -330,7 +360,7 @@ Higher values:
 
 ### Faster or slower maximum falling
 
-- `MoveLocomotion.TerminalVelocity`
+- `scout.Motor.Handler.Forces.TerminalVelocity`
 
 ### Shorter or taller jumps
 
@@ -352,17 +382,25 @@ Higher values:
 
 ### "Gravity is configured on TrailblazerWorldContext"
 
-It is not. `TrailblazerWorldContext` owns the fixed timestep. Gravity lives on `LocomotionHandler.Forces`.
+It is not. `TrailblazerWorldContext` owns the fixed timestep. Gravity lives on
+each handler's `LocomotionForces` instance.
 
-The simulation-wide defaults are on `LocomotionHandler.Forces.GlobalForces`. Per-instance overrides are stored directly on each locomotion instance. When an override is set it wins; when it is not, the instance reads from `GlobalForces`. This keeps per-navigator tuning intact while letting one assignment propagate to every unoverridden navigator at once.
+The simulation-wide defaults are on `LocomotionForces.GlobalForces`.
+Per-instance overrides are stored directly on each locomotion instance. When an
+override is set it wins; when it is not, the instance reads from `GlobalForces`.
+This keeps per-navigator tuning intact while letting one assignment propagate to
+every unoverridden navigator at once.
 
 ### "Grounded means gravity is canceled"
 
-Not exactly. Grounded frames still receive a downward bias. The current implementation is a grounded-stick model, not a pure equal-and-opposite-force simulation.
+Not exactly. Grounded frames still receive a downward bias. The current
+implementation is a grounded-stick model, not a pure equal-and-opposite-force
+simulation.
 
 ### "Water just disables gravity"
 
-No. Water uses buoyancy relative to gravity, plus swim drag and optional swim input.
+No. Water uses buoyancy relative to gravity, plus swim drag and optional swim
+input.
 
 ### "Jump height is only determined by one impulse"
 
@@ -381,6 +419,8 @@ Trailblazer's vertical model is deterministic and gameplay-oriented:
 - air applies gravity with a terminal velocity cap
 - water applies buoyancy relative to gravity
 - jump injects upward motion and can temporarily offset gravity while held
-- fall state, landing, ceilings, and water transitions are handled as explicit locomotion states
+- fall state, landing, ceilings, and water transitions are handled as explicit
+  locomotion states
 
-If you need the execution order for the full motor, read `NavMotor.md` alongside this file.
+If you need the execution order for the full motor, read `NavMotor.md` alongside
+this file.

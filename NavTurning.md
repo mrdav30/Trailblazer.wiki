@@ -1,22 +1,29 @@
 # NavTurning Reference
 
-This document is the detailed reference for Trailblazer's deterministic facing layer.
+This document is the detailed reference for Trailblazer's deterministic facing
+layer.
 
-If you only need the high-level architecture, read `Overview.md`.
-If you need movement execution after a heading is chosen, read `NavMotor.md`.
+If you only need the high-level architecture, read `Overview.md`. If you need
+movement execution after a heading is chosen, read `NavMotor.md`.
 
 The code referenced here lives primarily in:
 
 - `src/Trailblazer/Navigation/Turning/NavTurning.cs`
 - `src/Trailblazer/Navigation/Turning/NavTurning.Serialization.cs`
 
-`NavTurning` is implemented as a partial class: `NavTurning.cs` contains the runtime turning
-state and simulation behavior, while `NavTurning.Serialization.cs` contains the Chronicler
-`RecordData(...)` implementation.
+C# blocks below are source excerpts or host-integration fragments, not complete
+standalone programs. Each uses the current public signature shown in its
+section.
+
+`NavTurning` is implemented as a partial class: `NavTurning.cs` contains the
+runtime turning state and simulation behavior, while
+`NavTurning.Serialization.cs` contains the Chronicler `RecordData(...)`
+implementation.
 
 ## 1. What NavTurning Is
 
-`NavTurning` converts a desired facing direction into deterministic rotation updates over time.
+`NavTurning` converts a desired facing direction into deterministic rotation
+updates over time.
 
 It is responsible for:
 
@@ -33,7 +40,8 @@ It is not responsible for:
 - pathfinding
 - environment probing
 
-Those responsibilities belong to `NavSteering`, `NavMotor`, and the host navigator.
+Those responsibilities belong to `NavSteering`, `NavMotor`, and the host
+navigator.
 
 ## 2. Core Design Model
 
@@ -41,24 +49,28 @@ Those responsibilities belong to `NavSteering`, `NavMotor`, and the host navigat
 
 The turning flow is:
 
-1. A caller requests a turn direction through `RequestTurnDirection(...)`, or collision handling buffers one internally.
+1. A caller requests a turn direction through `RequestTurnDirection(...)`, or
+   collision handling buffers one internally.
 2. The request is stored as a pending target rotation.
-3. `TrySimulateTurn(...)` consumes that pending target when the controller is idle.
-4. The controller interpolates rotation toward `TargetRotation` across simulation steps.
+3. `TrySimulateTurn(...)` consumes that pending target when the controller is
+   idle.
+4. The controller interpolates rotation toward `TargetRotation` across
+   simulation steps.
 5. If a new rotation was produced, the host applies the returned quaternion.
-6. Once close enough, the controller snaps to the final target and marks the turn complete.
+6. Once close enough, the controller snaps to the final target and marks the
+   turn complete.
 
 Two details matter here:
 
 - the buffered target is not the same thing as the active `TargetRotation`
-- the controller only tracks one buffered target at a time; it is not a turn queue
+- the controller only tracks one buffered target at a time; it is not a turn
+  queue
 
 ## 3. Public Surface
 
 The main entry points are:
 
-- `CreateNew(TrailblazerWorldContext context, Fixed64 radius)`
-- `OnInitialize(Fixed64 radius)`
+- `NavTurning(TrailblazerWorldContext context, Fixed64 radius)`
 - `TrySimulateTurn(Vector3d position, Vector3d lastPosition, Vector3d forward, FixedQuaternion rotation, out FixedQuaternion appliedRotation)`
 - `RequestTurnDirection(Vector3d curDirection, Vector3d targetDirection, Fixed64? interpolation = null)`
 - `NeedsTurn(Vector3d currentForward, Vector3d targetDirection, Fixed64? minAngle = null)`
@@ -75,21 +87,25 @@ Important public state includes:
 
 ## 4. Host Contract
 
-`NavTurning` now operates on snapshots instead of a host interface. The host must supply:
+`NavTurning` now operates on snapshots instead of a host interface. The host
+must supply:
 
 - the current world position
 - the previous world position
 - the current forward direction
 - the current rotation
 
-If `TrySimulateTurn(...)` returns `true`, the host should apply the returned `appliedRotation`.
+If `TrySimulateTurn(...)` returns `true`, the host should apply the returned
+`appliedRotation`.
 
 In normal `Navigator` usage, the turning integration looks like this:
 
 1. `Navigator.Simulate()` asks steering for a heading when guided.
-2. `Navigator.Simulate()` calls `Turning.RequestTurnDirection(Forward, _frameRequest.Direction)`.
+2. `Navigator.Simulate()` calls
+   `Turning.RequestTurnDirection(Forward, _frameRequest.Direction)`.
 3. `Navigator.Simulate()` calls `Turning.TrySimulateTurn(...)`.
-4. If the call returns `true`, `Navigator` writes the returned rotation into its current frame state.
+4. If the call returns `true`, `Navigator` writes the returned rotation into its
+   current frame state.
 
 If you use `NavTurning` directly, the essential rule is:
 
@@ -97,19 +113,19 @@ If you use `NavTurning` directly, the essential rule is:
 - then call `TrySimulateTurn(...)` once per fixed step
 - only apply the returned rotation when the method reports success
 
-## 5. Initialization and Thresholds
+## 5. Construction and Thresholds
 
-### 5.1 OnInitialize(...)
+### 5.1 Construction
 
-`OnInitialize(Fixed64 radius)` must be called before `TrySimulateTurn(...)`.
+The public constructor initializes the controller from the supplied radius
+before returning it. The initialization threshold cannot be independently
+reconfigured afterward.
 
-It does three important things:
+Construction:
 
 - caches the navigator radius used for collision auto-turn thresholds
 - marks the controller as arrived
 - resets `TargetRotation` to identity
-
-If `TrySimulateTurn(...)` is called before initialization, it throws.
 
 ### 5.2 Minimum Turn Threshold
 
@@ -119,9 +135,12 @@ It uses a private minimum angle threshold:
 
 - `_minTurnRequiredAngle`
 
-`NeedsTurn(...)` compares the current forward direction to the requested target direction and returns `true` only when the angular difference exceeds that threshold.
+`NeedsTurn(...)` compares the current forward direction to the requested target
+direction and returns `true` only when the angular difference exceeds that
+threshold.
 
-That keeps steering noise and tiny directional jitter from generating meaningless turn requests.
+That keeps steering noise and tiny directional jitter from generating
+meaningless turn requests.
 
 ### 5.3 Collision Auto-Turn Threshold
 
@@ -130,9 +149,11 @@ Collision auto-turning uses a movement-distance threshold derived from:
 - navigator radius
 - the owning context's `FrameRate`
 
-That threshold is recomputed from the current frame rate instead of being frozen once at initialization.
+That threshold is recomputed from the current frame rate instead of being frozen
+once at initialization.
 
-This means collision auto-turning only triggers after the navigator has actually moved far enough since the previous frame.
+This means collision auto-turning only triggers after the navigator has actually
+moved far enough since the previous frame.
 
 ## 6. Request Lifecycle
 
@@ -150,7 +171,8 @@ It:
 Important detail:
 
 - this does not immediately update `TargetRotation`
-- the request is only promoted to the active target when `TrySimulateTurn(...)` consumes it
+- the request is only promoted to the active target when `TrySimulateTurn(...)`
+  consumes it
 
 ### 6.2 NeedsTurn(...)
 
@@ -160,7 +182,8 @@ Important detail:
 - measuring the angular difference with `FixedQuaternion.Angle(...)`
 - comparing that angle against the minimum threshold
 
-This is the low-level gate that keeps turn buffering from happening for near-identical directions.
+This is the low-level gate that keeps turn buffering from happening for
+near-identical directions.
 
 ## 7. Per-Frame Update: TrySimulateTurn(...)
 
@@ -168,12 +191,10 @@ This is the low-level gate that keeps turn buffering from happening for near-ide
 
 ### 7.1 Preconditions
 
-The method:
+The method returns `false` if `CanTurn` is false.
 
-- throws if `OnInitialize(...)` has not been called
-- returns `false` if `CanTurn` is false
-
-If `CanTurn` is false, any already-buffered turn remains buffered until turning is enabled again.
+If `CanTurn` is false, any already-buffered turn remains buffered until turning
+is enabled again.
 
 ### 7.2 Idle Phase
 
@@ -210,7 +231,8 @@ Once the turn is active, `NavTurning` computes an interpolation factor `t`:
 - use `_pendingInterpolation` if it is greater than zero
 - otherwise use `TurnRate * DeltaTime` from the owning context
 
-That value is clamped into `[0, 1]` and applied through `FixedQuaternion.Slerp(...)`.
+That value is clamped into `[0, 1]` and applied through
+`FixedQuaternion.Slerp(...)`.
 
 The next rotation becomes either:
 
@@ -234,7 +256,8 @@ Otherwise:
 - `appliedRotation` becomes the intermediate quaternion
 - the method returns `true`
 
-If no rotation should be applied this frame, the method returns `false` and leaves `appliedRotation` as identity.
+If no rotation should be applied this frame, the method returns `false` and
+leaves `appliedRotation` as identity.
 
 ## 8. Collision Auto-Turn
 
@@ -244,13 +267,17 @@ Collision auto-turning is a separate pathway from normal steering-driven turns.
 
 `NotifyCollision()` does not rotate immediately.
 
-It only sets an internal `_isColliding` flag so that the next idle `TrySimulateTurn(...)` can evaluate whether an auto-turn should happen.
+It only sets an internal `_isColliding` flag so that the next idle
+`TrySimulateTurn(...)` can evaluate whether an auto-turn should happen.
 
-When you are driving turning through `Navigator`, prefer calling `navigator.NotifyCollision()` so collision handling stays centralized at the host-facing orchestration layer.
+When you are driving turning through `Navigator`, prefer calling
+`navigator.NotifyCollision()` so collision handling stays centralized at the
+host-facing orchestration layer.
 
 ### 8.2 CheckAutoTurn(...)
 
-When the controller is idle and collision has been flagged, `CheckAutoTurn(...)`:
+When the controller is idle and collision has been flagged,
+`CheckAutoTurn(...)`:
 
 1. computes the movement delta from `position - lastPosition`
 2. checks whether that movement exceeds the collision threshold
@@ -261,13 +288,15 @@ When the controller is idle and collision has been flagged, `CheckAutoTurn(...)`
 Important detail:
 
 - the collision turn uses actual movement delta, not an arbitrary fallback axis
-- if the movement is too small, `_isColliding` stays true and the controller retries next frame
+- if the movement is too small, `_isColliding` stays true and the controller
+  retries next frame
 
 ### 8.3 Collision Predicate
 
 `CanTurnOnCollision` is an optional predicate hook.
 
-If it returns `false`, collision auto-turning is skipped even when the movement threshold is satisfied.
+If it returns `false`, collision auto-turning is skipped even when the movement
+threshold is satisfied.
 
 ## 9. Stop and Arrival Semantics
 
@@ -295,29 +324,12 @@ It does not necessarily mean:
 
 ## 10. Common Integration Pattern
 
-With a `Navigator`, the usual flow is:
+With a `Navigator`, do not call steering or turning separately. The normal
+public contract is `navigator.Simulate()` followed by
+`navigator.CommitFrameMotion()`; Navigator owns the ordering shown in section 4.
 
-```csharp
-context.Simulate();
-
-if (navigator.IsGuideded)
-{
-    Vector3d heading = navigator.Steering.GetHeading(navigator);
-    navigator.Turning.RequestTurnDirection(navigator.Forward, heading);
-}
-
-if (navigator.Turning.TrySimulateTurn(
-    navigator.Position,
-    navigator.LastPosition,
-    navigator.Forward,
-    navigator.Rotation,
-    out FixedQuaternion appliedRotation))
-{
-    // Apply the returned rotation to your host state.
-}
-```
-
-With lower-level usage, the minimum pattern is:
+For lower-level use without Navigator, this C# fragment assumes a context,
+radius, direction, and rotation snapshots supplied by the host:
 
 ```csharp
 var turning = new NavTurning(context, radius);
@@ -329,7 +341,8 @@ if (turning.TrySimulateTurn(position, lastPosition, currentForward, currentRotat
 }
 ```
 
-If you want a collision-driven auto-turn:
+For collision-driven auto-turning, this fragment continues the same lower-level
+example:
 
 ```csharp
 turning.NotifyCollision();
@@ -337,7 +350,7 @@ turning.TrySimulateTurn(position, lastPosition, forward, rotation, out _); // ma
 turning.TrySimulateTurn(position, lastPosition, forward, rotation, out _); // may begin actual rotation
 ```
 
-Or, with a `Navigator`:
+With a `Navigator`, the equivalent public calls are:
 
 ```csharp
 navigator.NotifyCollision();
@@ -347,21 +360,19 @@ navigator.Simulate(); // may begin actual rotation
 
 ## 11. Common Gotchas
 
-### Calling TrySimulateTurn(...) before OnInitialize(...)
-
-This throws by design because the collision threshold has not been configured yet.
-
 ### Assuming RequestTurnDirection(...) rotates immediately
 
 It does not. It only buffers a turn. `TrySimulateTurn(...)` applies it.
 
 ### Assuming StopTurn() clears pending turns
 
-It does not. If a pending turn is already buffered, a later `TrySimulateTurn(...)` can still consume it.
+It does not. If a pending turn is already buffered, a later
+`TrySimulateTurn(...)` can still consume it.
 
 ### Assuming collision auto-turn applies on the first collision tick
 
-Not always. The first call may only buffer the turn. The next call may actually start rotating.
+Not always. The first call may only buffer the turn. The next call may actually
+start rotating.
 
 ### Assuming tiny direction changes should always rotate
 
@@ -389,4 +400,5 @@ Those tests cover:
 - repeated collision notifications
 - manual `StopTurn()` behavior
 
-If you change turn buffering, completion thresholds, collision auto-turning, or interpolation behavior, update those tests in the same pass.
+If you change turn buffering, completion thresholds, collision auto-turning, or
+interpolation behavior, update those tests in the same pass.
