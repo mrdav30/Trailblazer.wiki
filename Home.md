@@ -31,4 +31,4 @@ host completion.
 | Breaking API migration | [Migration](Migration) |
 
 For contributor workflow and repository boundaries, see
-[AGENTS.md](https://github.com/mrdav30/Trailblazer/blob/32fef2b139f6abb84ddb61881dadb185a17bb8c3/AGENTS.md).
+[AGENTS.md](https://github.com/mrdav30/Trailblazer/blob/7604b8ee49a8a7c4c44b1df988d3e971d59aaf91/AGENTS.md).
