@@ -247,4 +247,4 @@ instructions after the host performs the action.
 - [Pathing](Pathing) — choose endpoints, profiles, budgets, and algorithms.
 - [Path Guides](PathGuides) — consume movement and action steps safely.
 - [Troubleshooting](Troubleshooting) — diagnose common integration failures.
-- [v1 to v2 Migration Guide](https://github.com/mrdav30/Trailblazer/blob/975d3aeb70ab0c305909e00114b9497fa1dd0c5d/docs/MIGRATION.md) — update an existing project.
+- [v1 to v2 Migration Guide](https://github.com/mrdav30/Trailblazer/blob/83d5036d243005bc69cbeea5d588856b68976e9d/docs/MIGRATION.md) — update an existing project.
